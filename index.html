@@ -187,10 +187,10 @@
       /* photo collage of residents' daily-life scene photos, full-bleed */
       .start-collage {
         position: absolute; inset: 0; display: grid;
-        grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr);
+        grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(4, 1fr);
         gap: 3px; background: #0b0b0e;
       }
-      .start-collage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .start-collage img { width: 100%; height: 100%; object-fit: cover; object-position: center 28%; display: block; }
       .start-shade {
         position: absolute; inset: 0; pointer-events: none;
         background: linear-gradient(180deg, rgba(7,7,12,.55) 0%, rgba(7,7,12,0) 26%, rgba(7,7,12,0) 52%, rgba(11,11,14,.82) 78%, rgba(11,11,14,.98) 100%);
@@ -826,10 +826,11 @@
           if (!box || typeof S5_SCENE_PHOTOS === "undefined") return;
           var ids = ["leo", "mia", "jin", "yura", "kairi", "serena"];
           var html = "";
-          for (var round = 0; round < 2; round++) {
-            for (var i = 0; i < ids.length; i++) {
+          var count = 0;
+          for (var round = 0; round < 2 && count < 8; round++) {
+            for (var i = 0; i < ids.length && count < 8; i++) {
               var list = S5_SCENE_PHOTOS[ids[i]];
-              if (list && list[round]) html += '<img src="' + list[round] + '" alt="">';
+              if (list && list[round]) { html += '<img src="' + list[round] + '" alt="">'; count++; }
             }
           }
           box.innerHTML = html;
