@@ -4,6 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0b0e" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Altme" />
     <script>
       /* ===== Altme reset (single source of truth, 2026-12-12) =====
          Why this lives in <head>: it must work even if the big main/fallback
@@ -90,6 +97,7 @@
       }
       * { box-sizing: border-box; }
       html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+      html { position: fixed; inset: 0; width: 100%; }
       body {
         position: fixed; inset: 0; width: 100%;
         margin: 0; background: var(--bg); color: var(--ink);
@@ -104,6 +112,7 @@
 
       #root {
         position: relative; width: min(430px, 100%); height: 100vh; height: 100dvh; height: var(--app-h, 100dvh);
+        transform-origin: top center; will-change: transform; transition: none;
         background: var(--app-bg); overflow: hidden;
         box-shadow: 0 0 60px rgba(139, 92, 246, .12);
       }
@@ -210,6 +219,14 @@
       .start-title { font-size: 34px; white-space: nowrap; line-height: 1.25; font-weight: 900; margin: 0 0 10px; text-shadow: 0 2px 18px rgba(0,0,0,.65); }
       .start-lead { font-size: 15.5px; font-weight: 700; margin: 0 0 24px; color: #eceaf4; text-shadow: 0 1px 12px rgba(0,0,0,.7); }
       .start-note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 14px; }
+      .pwa-hint { position: relative; margin: 16px 0 0; padding: 12px 34px 12px 14px; border-radius: 14px;
+        background: rgba(11,11,14,.72); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(8px);
+        color: #eceaf4; font-size: 12.5px; line-height: 1.65; text-align: left; }
+      .pwa-hint b { font-size: 13px; }
+      .pwa-hint .pwa-sub { color: rgba(236,234,244,.72); font-size: 11.5px; }
+      .start-hero.pwa-on .start-bubble { bottom: calc(388px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      .pwa-hint-close { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; min-height: 30px;
+        border: none; background: transparent; color: rgba(236,234,244,.75); font-size: 16px; line-height: 1; }
       .start-oneliner { font-size: 15.5px; font-weight: 700; line-height: 1.65; margin: 0 0 24px; color: #eceaf4; text-shadow: 0 1px 12px rgba(0,0,0,.7); }
       .fi-away-demo { margin: 0 16px 16px; }
       .fi-away-demo .away-item { cursor: default; }
@@ -728,6 +745,9 @@
       .story-photo{width:min(78vw,340px);aspect-ratio:4/5;border-radius:22px;overflow:hidden;position:relative;box-shadow:0 18px 44px rgba(0,0,0,.4);margin-bottom:6px}
       .story-photo img{width:100%;height:100%;object-fit:cover;display:block}
       .story-photo-shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.35))}
+      .story-text-body{justify-content:center;padding:28px 22px}
+      .story-text-line{font-size:clamp(30px,8.6vw,40px);font-weight:900;line-height:1.55;letter-spacing:.01em;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.28);word-break:keep-all;overflow-wrap:anywhere;max-width:340px}
+      .story-text-sub{margin-top:22px;font-size:13px;font-weight:700;color:rgba(255,255,255,.78);letter-spacing:.08em}
       .s4-photo-row{display:flex;align-items:center;gap:10px;margin:12px 20px 0;flex-wrap:wrap}
       .s4-photo-note{font-size:11px;color:var(--faint);width:100%}
       #composePhotoPreview{margin:12px 20px 0}
@@ -822,6 +842,27 @@
             <p class="start-oneliner">人間は、あなただけ。他は全員AI住人。22人と暮らすSNSごっこ</p>
             <button class="cta" id="startBtn">はじめる</button>
             <div class="start-note">登録不要 ・ 3つの世界</div>
+            <div class="pwa-hint" id="pwaHint" hidden>
+              <button class="pwa-hint-close" type="button" aria-label="案内を閉じる" onclick="try{localStorage.setItem('altme-pwa-hint','closed')}catch(e){}document.getElementById('pwaHint').hidden=true;var h=document.querySelector('.start-hero');if(h)h.classList.remove('pwa-on')">×</button>
+              <b>ホーム画面に追加すると、アプリのように使えます</b><br>
+              Safari下の共有ボタン →「ホーム画面に追加」<br>
+              <span class="pwa-sub">※Safariとホーム画面版で、保存データが分かれる場合があります。始める前に追加するのがおすすめです。</span>
+            </div>
+            <script>
+              (function () {
+                try {
+                  var standalone = window.navigator.standalone === true ||
+                    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+                  var closed = false;
+                  try { closed = localStorage.getItem("altme-pwa-hint") === "closed"; } catch (e) {}
+                  if (!standalone && !closed) {
+                    document.getElementById("pwaHint").hidden = false;
+                    var hero = document.querySelector(".start-hero");
+                    if (hero) hero.classList.add("pwa-on");
+                  }
+                } catch (e) {}
+              })();
+            </script>
           </div>
         </div>
       </section>
@@ -5300,7 +5341,53 @@ return '<div class="disc-card"><div class="d-photo av-tap-name" data-profile="' 
         for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].id === S.worldId) w = WORLDS[i];
         return (w && w.img) || null;
       }
+      /* ---- text story variant (2026-12-24): gradient + big white line,
+         about 30% of days per resident (stable within a day, same hash
+         scheme as the photo variant). Background stays r.storyGrad, so
+         each resident keeps their own colour. Lines are daily-life /
+         feelings in each resident's voice, no English mixed in. ---- */
+      var S7_TEXT_STORIES = {
+        leo: ["今日は台詞が一回で決まった。こういう日は、帰りのラーメンがうまい。", "撮影終わり。鏡の中の自分に、まだやれるだろって言ってきた。", "誰にも言ってないけど、公開前はいつも少し眠れない。"],
+        mia: ["高音、今日は出た。出たよ。蜂蜜入りの紅茶で乾杯する。", "深夜のスタジオは落ち着く。ここで生まれた歌は、だいたい当たる。", "路上ライブの頃を思い出した。あの頃の私、見てる？"],
+        jin: ["朝ラン完了。母の味噌汁が恋しい。代表選考まで、あと少し。", "足首、今日は大丈夫。心配してくれた人、ありがとう。", "インタビューは苦手。でもピッチの上なら、言葉はいらない。"],
+        yura: ["新作スイーツ食べた。これ、絶対バズる予感しかしない。", "数字が落ちた日は、コメント欄の常連さんに救われてる。", "再生数10回台の動画を100本上げた私が、今ここにいる。"],
+        kairi: ["……夜のドライブ。考えごとは、走ってる時の方がまとまる。", "シミュレーター終わり。眠い。でも、まだ詰められる。", "速さにだけは、正直でいたい。それだけだ。"],
+        serena: ["お茶会の準備が整いましたわ。……本当は、おにぎりが食べたい。", "令嬢の仮面も、たまには脱ぎたい日がありますの。", "静かな午後。アンティークの食器を眺める時間が、私の贅沢。"],
+        ren: ["深夜の編集室。原石みたいな素材を見ると、眠気が飛ぶ。", "売れない芸人だった頃の自分に、今の景色を見せたい。", "才能を潰す大人には、ならないと決めている。"],
+        ayano: ["張り込み明けのコーヒー3杯目。推しのライブ、行きたい。", "裏取りは地味。でも、この地味さが記事を強くする。", "撮った写真に情が移る日もある。それでも、仕事は仕事。"],
+        saku: ["生徒会室で一人。濃いめのお茶が、今日の味方。", "会長の仮面は重い。でも、誰かがやらなきゃいけない。", "文化祭の予算、やっと合った。誰か褒めてほしい。"],
+        hina: ["放課後カフェなう。片想いの相手と、少し距離が縮まった気がする。", "明るく振る舞う日ほど、家に帰ると静かになる。", "恋バナって、聞くのも話すのも楽しいよね。"],
+        yuki: ["音楽室で一人。ピアノの音だけが、今日の相方。", "新曲の歌詞、モデルは身近なあの人。……内緒。", "大人数のノリは苦手。でも、音楽なら大勢に届けたい。"],
+        kaito: ["朝練終わり。肉まんが世界で一番うまい瞬間。", "勉強の方がピンチ。誰か助けて、切実に。", "全国大会まで追い込む。お前の分まで走るぞ。"],
+        mio2: ["噂の裏取り中。自分の噂が一番怖いのは、ここだけの話。", "情報屋を始めた理由は、友達を守るためだった。", "深夜の巡回完了。学園は今日も平和……たぶん。"],
+        tatsu: ["裏庭で猫と昼寝。番長の威厳は、猫の前では消える。", "猫カフェ店員になりたい夢は、まだ諦めてない。", "弱い者いじめは許さない。それだけは、ずっと変わらない。"],
+        nana: ["屋上で夕日。転校が多いと、夕日の色まで覚えてしまう。", "この学校に、少しずつ馴染んできた気がする。", "前の学校の話は、まだうまくできない。いつか話せたらいいな。"],
+        ares: ["ダンジョン入口で迷子。地図、読めないんだよなあ。", "仲間との焚き火と肉料理。これが一番の回復魔法。", "仲間を置いていく作戦だけは、絶対に選ばない。"],
+        luna: ["新しい魔法の実験中。髪が少し焦げたのは、内緒よ。", "星空を見ると、実験の失敗も小さく思える。", "最強の魔法は、まだ一度も成功していない。だから面白い。"],
+        garm: ["魔王城の静かな夜。鍛錬の音だけが響く。", "勇者と戦うのが、少し楽しみな自分がいる。", "無意味な争いは嫌いだ。戦うなら、意味のある戦いを。"],
+        fina: ["森で弓の練習。木漏れ日が、今日も優しい。", "人間の流行り歌、つい口ずさんでしまう。", "甘いものに目がないのは、森の皆には内緒。"],
+        bron: ["工房で剣を打つ。良い鉄は、良い音がする。", "打った剣に、こっそり自分の名前を刻んでいる。", "道具を粗末にする客は、帰ってもらう。"],
+        mimi: ["行商の準備中。珍しい品物は、見てるだけで楽しいにゃ。", "値切るだけ値切って買わない客は、困るにゃ。", "王都の情報は、だいたい私の耳に入るにゃ。"],
+        zero: ["酒場で新曲披露。あなたの歌、もう3曲作ったよ。", "旅先の酒場と即興の歌。これが私の生き方。", "歌っている英雄譚の主人公は、昔の私。……笑わないで。"]
+      };
+      function s7TextStoryLine(r) {
+        var day = Math.floor(Date.now() / S4_DAY);
+        if (s3hash(r.id + ":text:" + day) % 100 >= 30) return null; /* ~30% of days */
+        var lines = S7_TEXT_STORIES[r.id];
+        if (!lines || !lines.length) {
+          /* custom residents: build from their own story fields */
+          return (r.story && r.story.honne) ? r.story.honne : null;
+        }
+        return lines[s3hash(r.id + ":textline:" + day) % lines.length];
+      }
       function s4StoryBodyHTML(r) {
+        var textLine = null;
+        try { textLine = s7TextStoryLine(r); } catch (e) { textLine = null; }
+        if (textLine) {
+          return '<div class="story-body story-text-body">' +
+            '<p class="story-text-line">' + esc(textLine) + "</p>" +
+            '<div class="story-text-sub">' + esc(r.story.now) + "</div></div>";
+        }
         var photo = null;
         try { photo = s4StoryPhoto(r); } catch (e) { photo = null; }
         var visual = photo
@@ -5743,12 +5830,19 @@ return '<div class="disc-card"><div class="d-photo av-tap-name" data-profile="' 
           if (window.requestAnimationFrame) window.requestAnimationFrame(apply);
           else apply();
         }
+        var lastApplied = "";
         function apply() {
           if (!vv) { docEl.style.setProperty("--app-h", window.innerHeight + "px"); return; }
+          /* dedupe: identical viewport values must not touch layout again
+             (each redundant write can restart Safari's pan animation) */
+          var sig = Math.round(vv.height) + "/" + Math.round(vv.offsetTop || 0) + "/" + window.innerWidth;
+          if (sig === lastApplied && !rotating) return;
+          lastApplied = sig;
           if (window.innerWidth !== lastW) {
             /* rotation / width change: reset the baseline instead of
                misreading the new height as a keyboard */
             lastW = window.innerWidth;
+            lastApplied = "";
             rotating = true;
             if (document.body) document.body.classList.remove("kb-open");
             docEl.style.setProperty("--app-h", Math.round(vv.height) + "px");
@@ -5767,13 +5861,31 @@ return '<div class="disc-card"><div class="d-photo av-tap-name" data-profile="' 
           /* cancel Safari's visual-viewport pan so the whole screen
              does not lift together with the keyboard */
           var rootEl = document.getElementById("root");
-          if (rootEl) rootEl.style.transform = vv.offsetTop > 0 ? "translateY(" + Math.round(vv.offsetTop) + "px)" : "";
+          if (rootEl) rootEl.style.transform = vv.offsetTop > 0 ? "translate3d(0," + Math.round(vv.offsetTop) + "px,0)" : "";
           restoreScroll();
         }
-        if (vv) {
-          vv.addEventListener("resize", apply);
-          vv.addEventListener("scroll", apply);
+        /* Safari animates the keyboard + visual-viewport pan over ~300ms,
+           but resize/scroll events arrive in coarse steps, so event-only
+           updates lag behind and the whole screen visibly lurches up then
+           settles (the "guin"). Poll visualViewport every animation frame
+           for a short window after focus changes so #root height/offset
+           track the keyboard in the same frame. */
+        var rafId = null, rafUntil = 0;
+        function syncLoop() {
+          apply();
+          if (Date.now() < rafUntil) rafId = window.requestAnimationFrame(syncLoop);
+          else rafId = null;
         }
+        function syncFor(ms) {
+          rafUntil = Math.max(rafUntil, Date.now() + (ms || 700));
+          if (!rafId && window.requestAnimationFrame) rafId = window.requestAnimationFrame(syncLoop);
+          else apply();
+        }
+        if (vv) {
+          vv.addEventListener("resize", function () { syncFor(400); });
+          vv.addEventListener("scroll", function () { syncFor(400); });
+        }
+        document.addEventListener("focusout", function () { syncFor(700); }, true);
         window.addEventListener("resize", apply);
         window.addEventListener("orientationchange", function () {
           lastW = -1; /* force the rotation branch on the next apply */
@@ -5782,7 +5894,7 @@ return '<div class="disc-card"><div class="d-photo av-tap-name" data-profile="' 
         document.addEventListener("focusin", function (e) {
           var t = e.target;
           if (!t || (t.tagName !== "TEXTAREA" && t.tagName !== "INPUT" && !t.isContentEditable && !(t.getAttribute && t.getAttribute("contenteditable") === "true"))) return;
-          setTimeout(apply, 60);
+          syncFor(800);
           setTimeout(function () {
             apply();
             /* form screens (compose / profile fields): scroll only the
@@ -5790,7 +5902,12 @@ return '<div class="disc-card"><div class="d-photo av-tap-name" data-profile="' 
             if (t.id === "chatInput" || t.id === "commentInput") return;
             var rect = t.getBoundingClientRect();
             var limit = vv ? vv.height : window.innerHeight;
-            if (rect.bottom > limit - 8 && t.scrollIntoView) t.scrollIntoView({ block: "nearest" });
+            if (rect.bottom > limit - 8) {
+              /* scroll only the inner screen, instantly: scrollIntoView
+                 also pans the visual viewport and doubles the lurch */
+              var sc = t.closest ? t.closest(".screen") : null;
+              if (sc) sc.scrollTop += (rect.bottom - (limit - 8));
+            }
           }, 350);
         });
         /* ---- iOS accessory bar (prev/next/done) mitigation ----
